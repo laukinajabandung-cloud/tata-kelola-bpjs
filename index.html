@@ -88,6 +88,15 @@
 
   main{padding:28px 40px 60px;max-width:1320px;margin:0 auto;}
 
+  .tab-nav{
+    display:flex;gap:4px;padding:0 40px;border-bottom:1px solid var(--line);background:#fff;max-width:1320px;margin:0 auto;
+  }
+  .tab-btn{
+    font-family:'Inter',sans-serif;font-weight:600;font-size:14px;padding:14px 16px;border:none;background:none;color:var(--ink-soft);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;transition:color .15s ease;
+  }
+  .tab-btn:hover{color:var(--ink);}
+  .tab-btn.active{color:var(--ink);border-bottom-color:var(--ink);}
+
   /* Stat cards */
   .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:28px;}
   .stat-card{
@@ -300,7 +309,7 @@
   }
 
   @media (max-width: 860px){
-    header.app, main{padding-left:20px;padding-right:20px;}
+    header.app, main, .tab-nav{padding-left:20px;padding-right:20px;}
     header.app{padding-top:24px;padding-bottom:20px;}
     header.app h1{font-size:24px;}
     header.app .actions{width:100%;justify-content:flex-start;}
@@ -361,6 +370,11 @@
   </div>
 </header>
 
+<nav class="tab-nav">
+  <button class="tab-btn active" id="navDashboard">Dashboard</button>
+  <button class="tab-btn" id="navDaftar">Daftar Insan Madani</button>
+</nav>
+
 <main>
   <div class="print-only" id="printHeader">
     <div class="print-inst">Nurul Fikri Boarding School Lembang</div>
@@ -368,106 +382,110 @@
     <div class="print-meta" id="printMeta"></div>
   </div>
 
-  <div class="stats" id="stats"></div>
+  <div class="tab-panel" id="tabDashboard">
+    <div class="stats" id="stats"></div>
 
-  <button class="charts-toggle" id="chartsToggle">
-    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="6 9 12 15 18 9"/></svg>
-    Grafik Analisis
-  </button>
-  <div class="charts-section" id="chartsSection">
-    <div class="charts-row charts-row-2">
-      <div class="chart-card">
-        <div class="chart-card-head">
-          <h3>Insan Madani per Bidang</h3>
-          <select class="chart-view-select" id="bidangViewSelect">
-            <option value="5">Top 5</option>
-            <option value="10">Top 10</option>
-            <option value="all" selected>Semua</option>
-          </select>
+    <button class="charts-toggle" id="chartsToggle">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="6 9 12 15 18 9"/></svg>
+      Grafik Analisis
+    </button>
+    <div class="charts-section" id="chartsSection">
+      <div class="charts-row charts-row-2">
+        <div class="chart-card">
+          <div class="chart-card-head">
+            <h3>Insan Madani per Bidang</h3>
+            <select class="chart-view-select" id="bidangViewSelect">
+              <option value="5">Top 5</option>
+              <option value="10">Top 10</option>
+              <option value="all" selected>Semua</option>
+            </select>
+          </div>
+          <div class="canvas-wrap" id="bidangCanvasWrap"><div class="canvas-inner" id="bidangCanvasInner"><canvas id="chartBidang"></canvas></div></div>
         </div>
-        <div class="canvas-wrap" id="bidangCanvasWrap"><div class="canvas-inner" id="bidangCanvasInner"><canvas id="chartBidang"></canvas></div></div>
-      </div>
-      <div class="chart-card">
-        <div class="chart-card-head">
-          <h3>Insan Madani per Departemen</h3>
-          <select class="chart-view-select" id="deptViewSelect">
-            <option value="5">Top 5</option>
-            <option value="10">Top 10</option>
-            <option value="all" selected>Semua</option>
-          </select>
+        <div class="chart-card">
+          <div class="chart-card-head">
+            <h3>Insan Madani per Departemen</h3>
+            <select class="chart-view-select" id="deptViewSelect">
+              <option value="5">Top 5</option>
+              <option value="10">Top 10</option>
+              <option value="all" selected>Semua</option>
+            </select>
+          </div>
+          <div class="canvas-wrap" id="deptCanvasWrap"><div class="canvas-inner" id="deptCanvasInner"><canvas id="chartDept"></canvas></div></div>
         </div>
-        <div class="canvas-wrap" id="deptCanvasWrap"><div class="canvas-inner" id="deptCanvasInner"><canvas id="chartDept"></canvas></div></div>
       </div>
-    </div>
-    <div class="charts-row charts-row-3">
-      <div class="chart-card">
-        <h3>Status BPJS Kesehatan</h3>
-        <div class="canvas-wrap"><canvas id="chartKes"></canvas></div>
+      <div class="charts-row charts-row-3">
+        <div class="chart-card">
+          <h3>Status BPJS Kesehatan</h3>
+          <div class="canvas-wrap"><canvas id="chartKes"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <h3>Status BPJS Ketenagakerjaan</h3>
+          <div class="canvas-wrap"><canvas id="chartTk"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <h3>Program BPJS TK Diikuti</h3>
+          <div class="canvas-wrap"><canvas id="chartProg"></canvas></div>
+        </div>
       </div>
-      <div class="chart-card">
-        <h3>Status BPJS Ketenagakerjaan</h3>
-        <div class="canvas-wrap"><canvas id="chartTk"></canvas></div>
-      </div>
-      <div class="chart-card">
-        <h3>Program BPJS TK Diikuti</h3>
-        <div class="canvas-wrap"><canvas id="chartProg"></canvas></div>
-      </div>
-    </div>
-    <div class="charts-row charts-row-1">
-      <div class="chart-card">
-        <h3>Distribusi Masa Kerja Insan Madani</h3>
-        <div class="canvas-wrap" style="height:150px;"><canvas id="chartMasaKerja"></canvas></div>
+      <div class="charts-row charts-row-1">
+        <div class="chart-card">
+          <h3>Distribusi Masa Kerja Insan Madani</h3>
+          <div class="canvas-wrap" style="height:150px;"><canvas id="chartMasaKerja"></canvas></div>
+        </div>
       </div>
     </div>
   </div>
 
-  <div class="toolbar">
-    <div class="search-wrap">
-      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-      <input type="text" id="searchInput" placeholder="Cari nama, NIK, NIPY, atau jabatan...">
+  <div class="tab-panel" id="tabDaftar" style="display:none;">
+    <div class="toolbar">
+      <div class="search-wrap">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="text" id="searchInput" placeholder="Cari nama, NIK, NIPY, atau jabatan...">
+      </div>
+      <select class="filter" id="filterSelect">
+        <option value="semua">Semua Status</option>
+        <option value="aktif-kes">Aktif BPJS Kesehatan</option>
+        <option value="aktif-tk">Aktif BPJS Ketenagakerjaan</option>
+        <option value="tidak-lengkap">Data Belum Lengkap</option>
+        <option value="nonaktif">Insan Madani Nonaktif</option>
+      </select>
+      <select class="filter" id="deptFilterSelect">
+        <option value="semua">Semua Departemen</option>
+      </select>
+      <select class="filter" id="pageSizeSelect">
+        <option value="5">Tampilkan 5</option>
+        <option value="10" selected>Tampilkan 10</option>
+        <option value="25">Tampilkan 25</option>
+        <option value="50">Tampilkan 50</option>
+        <option value="all">Tampilkan Semua</option>
+      </select>
     </div>
-    <select class="filter" id="filterSelect">
-      <option value="semua">Semua Status</option>
-      <option value="aktif-kes">Aktif BPJS Kesehatan</option>
-      <option value="aktif-tk">Aktif BPJS Ketenagakerjaan</option>
-      <option value="tidak-lengkap">Data Belum Lengkap</option>
-      <option value="nonaktif">Insan Madani Nonaktif</option>
-    </select>
-    <select class="filter" id="deptFilterSelect">
-      <option value="semua">Semua Departemen</option>
-    </select>
-    <select class="filter" id="pageSizeSelect">
-      <option value="5">Tampilkan 5</option>
-      <option value="10" selected>Tampilkan 10</option>
-      <option value="25">Tampilkan 25</option>
-      <option value="50">Tampilkan 50</option>
-      <option value="all">Tampilkan Semua</option>
-    </select>
-  </div>
 
-  <div class="table-wrap">
-    <table>
-      <thead>
-        <tr>
-          <th>Insan Madani</th>
-          <th>NIK / NIPY</th>
-          <th>Bidang / Departemen</th>
-          <th>Masa Kerja</th>
-          <th>BPJS Kesehatan</th>
-          <th>BPJS Ketenagakerjaan</th>
-          <th>Status</th>
-          <th style="text-align:right;">Aksi</th>
-        </tr>
-      </thead>
-      <tbody id="tableBody"></tbody>
-    </table>
-    <div class="empty-state" id="emptyState" style="display:none;">
-      <div class="big">Belum ada data</div>
-      <div>Tambahkan Insan Madani pertama atau ubah kata kunci pencarian.</div>
-    </div>
-    <div class="pagination-bar" id="paginationBar">
-      <div class="pagination-info" id="paginationInfo"></div>
-      <div class="pagination-nav" id="paginationNav"></div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Insan Madani</th>
+            <th>NIK / NIPY</th>
+            <th>Bidang / Departemen</th>
+            <th>Masa Kerja</th>
+            <th>BPJS Kesehatan</th>
+            <th>BPJS Ketenagakerjaan</th>
+            <th>Status</th>
+            <th style="text-align:right;">Aksi</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+      <div class="empty-state" id="emptyState" style="display:none;">
+        <div class="big">Belum ada data</div>
+        <div>Tambahkan Insan Madani pertama atau ubah kata kunci pencarian.</div>
+      </div>
+      <div class="pagination-bar" id="paginationBar">
+        <div class="pagination-info" id="paginationInfo"></div>
+        <div class="pagination-nav" id="paginationNav"></div>
+      </div>
     </div>
   </div>
 </main>
@@ -1674,11 +1692,22 @@ let resizeTimer;
 function handleViewportChange(){
   clearTimeout(resizeTimer);
   resizeTimer = setTimeout(()=>{
-    if($('#chartsSection').style.display !== 'none') renderCharts();
+    if($('#chartsSection').style.display !== 'none' && $('#tabDashboard').style.display !== 'none') renderCharts();
   }, 200);
 }
 window.addEventListener('resize', handleViewportChange);
 window.addEventListener('orientationchange', handleViewportChange);
+
+function switchTab(tab){
+  const isDash = tab === 'dashboard';
+  $('#tabDashboard').style.display = isDash ? '' : 'none';
+  $('#tabDaftar').style.display = isDash ? 'none' : '';
+  $('#navDashboard').classList.toggle('active', isDash);
+  $('#navDaftar').classList.toggle('active', !isDash);
+  if(isDash) renderCharts();
+}
+$('#navDashboard').addEventListener('click', ()=> switchTab('dashboard'));
+$('#navDaftar').addEventListener('click', ()=> switchTab('daftar'));
 
 initApp();
 </script>
