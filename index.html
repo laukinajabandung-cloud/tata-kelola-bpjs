@@ -1651,6 +1651,7 @@ function downloadTemplate(){
 
   const petunjuk = [
     ['Kolom', 'Cara Pengisian'],
+    ['CATATAN PENTING', 'Saat diimpor, sistem mencocokkan baris berdasarkan NIK (atau NIPY jika NIK kosong). Jika NIK/NIPY sudah ada di data, datanya akan DIPERBARUI, bukan digandakan. Jika belum ada, akan ditambahkan sebagai data baru.'],
     ['Nama', 'Wajib diisi. Nama lengkap sesuai KTP.'],
     ['NIK', '16 digit Nomor Induk Kependudukan.'],
     ['NIPY', 'Nomor Induk Pegawai Yayasan (kosongkan jika belum ada).'],
@@ -1724,6 +1725,30 @@ function parseImportRow(row){
   };
 }
 
+function findExistingEmployee(parsed){
+  if(parsed.nik){
+    const match = employees.find(e => e.nik && e.nik === parsed.nik);
+    if(match) return match;
+  }
+  if(parsed.nipy){
+    const match = employees.find(e => e.nipy && e.nipy === parsed.nipy);
+    if(match) return match;
+  }
+  return null;
+}
+
+function findExistingEmployee(emp){
+  if(emp.nik){
+    const byNik = employees.find(e => e.nik && e.nik === emp.nik);
+    if(byNik) return byNik;
+  }
+  if(emp.nipy){
+    const byNipy = employees.find(e => e.nipy && e.nipy === emp.nipy);
+    if(byNipy) return byNipy;
+  }
+  return null;
+}
+
 function importExcel(file){
   const reader = new FileReader();
   reader.onload = async (e)=>{
@@ -1734,27 +1759,39 @@ function importExcel(file){
       const rows = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], {defval:''});
 
       const newEmployees = [];
+      const updatedEmployees = [];
       let skipped = 0;
+
       rows.forEach(row=>{
-        const emp = parseImportRow(row);
-        if(emp){ newEmployees.push(emp); } else { skipped++; }
+        const parsed = parseImportRow(row);
+        if(!parsed){ skipped++; return; }
+
+        const existing = findExistingEmployee(parsed);
+        if(existing){
+          // Cocok berdasarkan NIK/NIPY -> perbarui data lama, jangan buat baris baru
+          const { id, ...dataBaru } = parsed;
+          const idx = employees.findIndex(e => e.id === existing.id);
+          employees[idx] = { ...existing, ...dataBaru };
+          updatedEmployees.push(employees[idx]);
+        } else {
+          employees.push(parsed);
+          newEmployees.push(parsed);
+        }
       });
 
-      employees = employees.concat(newEmployees);
       renderTable();
       saveLocalBackup();
 
-      if(newEmployees.length){
-        try{
-          await sbBulkInsert(newEmployees);
-          setSyncBadge('supabase');
-        }catch(err){
-          console.error('Gagal impor ke Supabase:', err);
-          setSyncBadge('browser');
-        }
+      try{
+        if(newEmployees.length) await sbBulkInsert(newEmployees);
+        if(updatedEmployees.length) await Promise.all(updatedEmployees.map(emp => sbUpdate(emp)));
+        setSyncBadge('supabase');
+      }catch(err){
+        console.error('Gagal menyinkronkan hasil impor ke Supabase:', err);
+        setSyncBadge('browser');
       }
 
-      alert(`Impor selesai.\nBerhasil ditambahkan: ${newEmployees.length} Insan Madani.\nDilewati (nama kosong): ${skipped} baris.`);
+      alert(`Impor selesai.\nDitambahkan baru: ${newEmployees.length} Insan Madani.\nDiperbarui (NIK/NIPY sudah ada): ${updatedEmployees.length} Insan Madani.\nDilewati (nama kosong): ${skipped} baris.`);
     }catch(err){
       alert('Gagal membaca file. Pastikan menggunakan format template yang disediakan.');
       console.error(err);
