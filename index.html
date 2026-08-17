@@ -99,6 +99,8 @@
 
   /* Stat cards */
   .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:28px;}
+  .stats-biaya{grid-template-columns:repeat(3,1fr);}
+  .stat-card .num.rp{font-size:23px;}
   .stat-card{
     background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:18px 20px;position:relative;overflow:hidden;
   }
@@ -185,6 +187,7 @@
   tbody tr:hover{background:#FBFAF6;}
   .nama-cell{font-weight:600;}
   .sub{color:var(--ink-soft);font-size:12px;margin-top:2px;}
+  .sub.iuran{font-family:'JetBrains Mono',monospace;color:var(--ink);font-weight:600;font-size:11.5px;}
 
   .badge{
     display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:100px;font-size:11.5px;font-weight:600;
@@ -384,6 +387,7 @@
 
   <div class="tab-panel" id="tabDashboard">
     <div class="stats" id="stats"></div>
+    <div class="stats stats-biaya" id="statsBiaya"></div>
 
     <button class="charts-toggle" id="chartsToggle">
       <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="6 9 12 15 18 9"/></svg>
@@ -452,6 +456,12 @@
       </select>
       <select class="filter" id="deptFilterSelect">
         <option value="semua">Semua Departemen</option>
+      </select>
+      <select class="filter" id="kesJenisFilterSelect">
+        <option value="semua">Semua Jenis Kesehatan</option>
+        <option value="Perusahaan">Kesehatan: Perusahaan</option>
+        <option value="Mandiri">Kesehatan: Mandiri</option>
+        <option value="Pemerintah">Kesehatan: Pemerintah (PBI)</option>
       </select>
       <select class="filter" id="pageSizeSelect">
         <option value="5">Tampilkan 5</option>
@@ -524,6 +534,16 @@
       <div class="form-grid">
         <div class="form-field"><label>No. Kartu Peserta</label><input type="text" class="mono" id="f_kesNo" placeholder="00 0000 000000"></div>
         <div class="form-field"><label>Faskes Tingkat 1</label><input type="text" id="f_kesFaskes" placeholder="cth. Puskesmas Padalarang"></div>
+        <div class="form-field">
+          <label>Jenis Kepesertaan</label>
+          <select id="f_kesJenis">
+            <option value="">— Belum diisi —</option>
+            <option value="Perusahaan">Perusahaan (Pemberi Kerja)</option>
+            <option value="Mandiri">Mandiri</option>
+            <option value="Pemerintah">Pemerintah (PBI)</option>
+          </select>
+        </div>
+        <div class="form-field"><label>Iuran per Bulan (Rp)</label><input type="number" min="0" step="1000" id="f_kesIuran" placeholder="cth. 150000"></div>
       </div>
 
       <div class="section-title">BPJS Ketenagakerjaan</div>
@@ -531,8 +551,9 @@
         <input type="checkbox" id="f_tkAktif">
         <label for="f_tkAktif" style="font-size:13.5px;">Terdaftar aktif</label>
       </div>
-      <div class="form-field full" style="margin-bottom:12px;">
-        <label>No. Kartu Peserta (KPJ)</label><input type="text" class="mono" id="f_tkNo" placeholder="Nomor KPJ">
+      <div class="form-grid" style="margin-bottom:12px;">
+        <div class="form-field"><label>No. Kartu Peserta (KPJ)</label><input type="text" class="mono" id="f_tkNo" placeholder="Nomor KPJ"></div>
+        <div class="form-field"><label>Iuran per Bulan (Rp)</label><input type="number" min="0" step="1000" id="f_tkIuran" placeholder="cth. 200000"></div>
       </div>
       <div class="form-field full">
         <label>Program yang Diikuti</label>
@@ -597,36 +618,36 @@ const SEED_DATA = [
     id: 'e0000001', nama:"Siti Rahmawati", nik:"3204012345670001", nipy:"1001202201", jabatan:"Staf Keuangan",
     bidang:"Korporat", departemen:"Keuangan",
     statusKaryawan:"Aktif", tanggalMasuk:"2022-03-01",
-    kesehatan:{aktif:true, noPeserta:"0001234567890", faskes:"Puskesmas Padalarang"},
-    ketenagakerjaan:{aktif:true, noPeserta:"12345678901", program:["JKK","JKM","JHT","JP"]}
+    kesehatan:{aktif:true, noPeserta:"0001234567890", faskes:"Puskesmas Padalarang", jenisKepesertaan:"Perusahaan", iuran:150000},
+    ketenagakerjaan:{aktif:true, noPeserta:"12345678901", program:["JKK","JKM","JHT","JP"], iuran:245000}
   },
   {
     id: 'e0000002', nama:"Budi Santoso", nik:"3204019876540002", nipy:"1002202307", jabatan:"Operator Produksi",
     bidang:"Operasional", departemen:"Produksi",
     statusKaryawan:"Aktif", tanggalMasuk:"2023-07-15",
-    kesehatan:{aktif:true, noPeserta:"", faskes:""},
-    ketenagakerjaan:{aktif:true, noPeserta:"98765432100", program:["JKK","JKM","JHT"]}
+    kesehatan:{aktif:true, noPeserta:"", faskes:"", jenisKepesertaan:"Perusahaan", iuran:100000},
+    ketenagakerjaan:{aktif:true, noPeserta:"98765432100", program:["JKK","JKM","JHT"], iuran:120000}
   },
   {
     id: 'e0000003', nama:"Dewi Anggraini", nik:"3204015566770003", nipy:"1003202001", jabatan:"Admin HR",
     bidang:"Korporat", departemen:"Sumber Daya Manusia",
     statusKaryawan:"Nonaktif", tanggalMasuk:"2020-01-10",
-    kesehatan:{aktif:false, noPeserta:"", faskes:""},
-    ketenagakerjaan:{aktif:false, noPeserta:"", program:[]}
+    kesehatan:{aktif:false, noPeserta:"", faskes:"", jenisKepesertaan:"", iuran:0},
+    ketenagakerjaan:{aktif:false, noPeserta:"", program:[], iuran:0}
   },
   {
     id: 'e0000004', nama:"Andi Wijaya", nik:"3204017788990004", nipy:"1004202111", jabatan:"Teknisi Mesin",
     bidang:"Operasional", departemen:"Produksi",
     statusKaryawan:"Aktif", tanggalMasuk:"2021-11-05",
-    kesehatan:{aktif:true, noPeserta:"0009988776655", faskes:"Klinik Sehat Bersama"},
-    ketenagakerjaan:{aktif:true, noPeserta:"11223344556", program:["JKK","JKM","JHT","JP","JKP"]}
+    kesehatan:{aktif:true, noPeserta:"0009988776655", faskes:"Klinik Sehat Bersama", jenisKepesertaan:"Pemerintah", iuran:0},
+    ketenagakerjaan:{aktif:true, noPeserta:"11223344556", program:["JKK","JKM","JHT","JP","JKP"], iuran:280000}
   },
   {
     id: 'e0000005', nama:"Rina Marlina", nik:"3204013344550005", nipy:"1005202402", jabatan:"Staf Pemasaran",
     bidang:"Komersial", departemen:"Pemasaran",
     statusKaryawan:"Aktif", tanggalMasuk:"2024-02-20",
-    kesehatan:{aktif:true, noPeserta:"", faskes:""},
-    ketenagakerjaan:{aktif:false, noPeserta:"", program:[]}
+    kesehatan:{aktif:true, noPeserta:"", faskes:"", jenisKepesertaan:"Mandiri", iuran:150000},
+    ketenagakerjaan:{aktif:false, noPeserta:"", program:[], iuran:0}
   }
 ];
 
@@ -638,6 +659,12 @@ let editingId = null;
 function cryptoId(){ return 'e' + Math.random().toString(36).slice(2,10); }
 
 /* ---- Masa Kerja (dihitung otomatis dari Tanggal Masuk) ---- */
+function formatRupiah(value){
+  const num = Number(value) || 0;
+  if(num <= 0) return '-';
+  return 'Rp ' + num.toLocaleString('id-ID');
+}
+
 function calcMasaKerjaBulan(tanggalMasuk){
   if(!tanggalMasuk) return null;
   const start = new Date(tanggalMasuk);
@@ -698,9 +725,12 @@ function toSupabaseRow(emp){
     kesehatan_aktif: !!emp.kesehatan.aktif,
     kesehatan_no_peserta: emp.kesehatan.noPeserta || null,
     kesehatan_faskes: emp.kesehatan.faskes || null,
+    kesehatan_jenis: emp.kesehatan.jenisKepesertaan || null,
+    kesehatan_iuran: Number(emp.kesehatan.iuran) || 0,
     ketenagakerjaan_aktif: !!emp.ketenagakerjaan.aktif,
     ketenagakerjaan_no_peserta: emp.ketenagakerjaan.noPeserta || null,
-    ketenagakerjaan_program: emp.ketenagakerjaan.program || []
+    ketenagakerjaan_program: emp.ketenagakerjaan.program || [],
+    ketenagakerjaan_iuran: Number(emp.ketenagakerjaan.iuran) || 0
   };
 }
 
@@ -718,12 +748,15 @@ function fromSupabaseRow(row){
     kesehatan:{
       aktif: !!row.kesehatan_aktif,
       noPeserta: row.kesehatan_no_peserta || '',
-      faskes: row.kesehatan_faskes || ''
+      faskes: row.kesehatan_faskes || '',
+      jenisKepesertaan: row.kesehatan_jenis || '',
+      iuran: Number(row.kesehatan_iuran) || 0
     },
     ketenagakerjaan:{
       aktif: !!row.ketenagakerjaan_aktif,
       noPeserta: row.ketenagakerjaan_no_peserta || '',
-      program: row.ketenagakerjaan_program || []
+      program: row.ketenagakerjaan_program || [],
+      iuran: Number(row.ketenagakerjaan_iuran) || 0
     }
   };
 }
@@ -832,12 +865,25 @@ function renderStats(){
     <div class="stat-card c3"><div class="num">${aktifTk}</div><div class="lbl">Aktif BPJS Ketenagakerjaan</div></div>
     <div class="stat-card c4"><div class="num">${belumLengkap}</div><div class="lbl">Data Belum Lengkap</div></div>
   `;
+
+  const totalIuranKes = employees.reduce((s,e)=> s + (e.kesehatan.aktif ? (Number(e.kesehatan.iuran)||0) : 0), 0);
+  const totalIuranTk = employees.reduce((s,e)=> s + (e.ketenagakerjaan.aktif ? (Number(e.ketenagakerjaan.iuran)||0) : 0), 0);
+  const statsBiayaEl = document.getElementById('statsBiaya');
+  if(statsBiayaEl){
+    statsBiayaEl.innerHTML = `
+      <div class="stat-card c2"><div class="num rp">${formatRupiah(totalIuranKes)}</div><div class="lbl">Total Iuran BPJS Kesehatan / bulan</div></div>
+      <div class="stat-card c3"><div class="num rp">${formatRupiah(totalIuranTk)}</div><div class="lbl">Total Iuran BPJS Ketenagakerjaan / bulan</div></div>
+      <div class="stat-card c1"><div class="num rp">${formatRupiah(totalIuranKes + totalIuranTk)}</div><div class="lbl">Total Estimasi Biaya BPJS / bulan</div></div>
+    `;
+  }
 }
 
 function badgeKes(emp){
   if(!emp.kesehatan.aktif) return `<span class="badge kosong"><span class="dot"></span>Belum Terdaftar</span>`;
-  if(!emp.kesehatan.noPeserta) return `<span class="badge warn"><span class="dot"></span>Aktif · No. Kartu Kosong</span>`;
-  return `<span class="badge aktif-kes"><span class="dot"></span>Aktif</span><div class="sub mono">${emp.kesehatan.noPeserta}</div>`;
+  const jenis = emp.kesehatan.jenisKepesertaan ? `<div class="sub">${emp.kesehatan.jenisKepesertaan}</div>` : '';
+  const iuran = emp.kesehatan.iuran > 0 ? `<div class="sub iuran">${formatRupiah(emp.kesehatan.iuran)}/bln</div>` : '';
+  if(!emp.kesehatan.noPeserta) return `<span class="badge warn"><span class="dot"></span>Aktif · No. Kartu Kosong</span>${jenis}${iuran}`;
+  return `<span class="badge aktif-kes"><span class="dot"></span>Aktif</span><div class="sub mono">${emp.kesehatan.noPeserta}</div>${jenis}${iuran}`;
 }
 
 function badgeTk(emp){
@@ -846,6 +892,9 @@ function badgeTk(emp){
   if(!emp.ketenagakerjaan.noPeserta) html = `<span class="badge warn"><span class="dot"></span>Aktif · No. KPJ Kosong</span>`;
   if(emp.ketenagakerjaan.program.length){
     html += `<div class="chips">${emp.ketenagakerjaan.program.map(p=>`<span class="chip">${p}</span>`).join('')}</div>`;
+  }
+  if(emp.ketenagakerjaan.iuran > 0){
+    html += `<div class="sub iuran">${formatRupiah(emp.ketenagakerjaan.iuran)}/bln</div>`;
   }
   return html;
 }
@@ -872,10 +921,12 @@ function getFilteredEmployees(){
   const q = $('#searchInput').value.trim().toLowerCase();
   const filter = $('#filterSelect').value;
   const deptFilter = $('#deptFilterSelect').value;
+  const kesJenisFilter = $('#kesJenisFilterSelect').value;
   return employees.filter(e=>{
     const matchQ = !q || e.nama.toLowerCase().includes(q) || e.nik.includes(q) || (e.nipy||'').toLowerCase().includes(q) || e.jabatan.toLowerCase().includes(q) || (e.departemen||'').toLowerCase().includes(q) || (e.bidang||'').toLowerCase().includes(q);
     const matchDept = deptFilter === 'semua' || e.departemen === deptFilter;
-    return matchQ && matchesFilter(e, filter) && matchDept;
+    const matchKesJenis = kesJenisFilter === 'semua' || e.kesehatan.jenisKepesertaan === kesJenisFilter;
+    return matchQ && matchesFilter(e, filter) && matchDept && matchKesJenis;
   });
 }
 
@@ -1223,8 +1274,11 @@ function openEdit(id){
   $('#f_kesAktif').checked = emp.kesehatan.aktif;
   $('#f_kesNo').value = emp.kesehatan.noPeserta;
   $('#f_kesFaskes').value = emp.kesehatan.faskes;
+  $('#f_kesJenis').value = emp.kesehatan.jenisKepesertaan || '';
+  $('#f_kesIuran').value = emp.kesehatan.iuran || '';
   $('#f_tkAktif').checked = emp.ketenagakerjaan.aktif;
   $('#f_tkNo').value = emp.ketenagakerjaan.noPeserta;
+  $('#f_tkIuran').value = emp.ketenagakerjaan.iuran || '';
   document.querySelectorAll('.f_prog').forEach(cb=>{
     cb.checked = emp.ketenagakerjaan.program.includes(cb.value);
   });
@@ -1232,7 +1286,7 @@ function openEdit(id){
 }
 
 function clearForm(){
-  ['f_nama','f_nik','f_nipy','f_jabatan','f_bidang','f_departemen','f_tanggalMasuk','f_kesNo','f_kesFaskes','f_tkNo'].forEach(id=> $('#'+id).value = '');
+  ['f_nama','f_nik','f_nipy','f_jabatan','f_bidang','f_departemen','f_tanggalMasuk','f_kesNo','f_kesFaskes','f_kesJenis','f_kesIuran','f_tkNo','f_tkIuran'].forEach(id=> $('#'+id).value = '');
   $('#f_statusKaryawan').value = 'Aktif';
   $('#f_kesAktif').checked = false;
   $('#f_tkAktif').checked = false;
@@ -1255,12 +1309,15 @@ function saveForm(){
     kesehatan: {
       aktif: $('#f_kesAktif').checked,
       noPeserta: $('#f_kesNo').value.trim(),
-      faskes: $('#f_kesFaskes').value.trim()
+      faskes: $('#f_kesFaskes').value.trim(),
+      jenisKepesertaan: $('#f_kesJenis').value,
+      iuran: Number($('#f_kesIuran').value) || 0
     },
     ketenagakerjaan: {
       aktif: $('#f_tkAktif').checked,
       noPeserta: $('#f_tkNo').value.trim(),
-      program: Array.from(document.querySelectorAll('.f_prog:checked')).map(cb=>cb.value)
+      program: Array.from(document.querySelectorAll('.f_prog:checked')).map(cb=>cb.value),
+      iuran: Number($('#f_tkIuran').value) || 0
     }
   };
 
@@ -1356,6 +1413,8 @@ function viewCard(id){
       <div class="card-number">${kes.noPeserta || '—— ———— ——————'}</div>
       <div class="card-bottom">
         <div><div class="k">Faskes Tingkat 1</div><div class="v">${kes.faskes || '—'}</div></div>
+        <div><div class="k">Jenis Kepesertaan</div><div class="v">${kes.jenisKepesertaan || '—'}</div></div>
+        <div><div class="k">Iuran / Bulan</div><div class="v">${formatRupiah(kes.iuran)}</div></div>
       </div>
     </div>`;
 
@@ -1372,6 +1431,7 @@ function viewCard(id){
         <div><div class="k">Program</div>
           <div class="prog-tags">${tk.program.length ? tk.program.map(p=>`<span class="prog-tag">${p}</span>`).join('') : '<span class="prog-tag">Belum diikuti</span>'}</div>
         </div>
+        <div><div class="k">Iuran / Bulan</div><div class="v">${formatRupiah(tk.iuran)}</div></div>
       </div>
     </div>`;
 
@@ -1427,7 +1487,9 @@ function downloadPDF(){
   const body = rows.map(e => [
     e.nama, e.nik || '-', e.nipy || '-', `${e.departemen||'-'}${e.bidang? ' / '+e.bidang : ''}`, e.jabatan || '-',
     e.statusKaryawan,
-    e.kesehatan.aktif ? (e.kesehatan.noPeserta || 'Aktif (no. kosong)') : 'Tidak Aktif',
+    e.kesehatan.aktif
+      ? (e.kesehatan.noPeserta || 'Aktif (no. kosong)') + (e.kesehatan.jenisKepesertaan ? ` - ${e.kesehatan.jenisKepesertaan}` : '')
+      : 'Tidak Aktif',
     e.ketenagakerjaan.aktif ? (e.ketenagakerjaan.noPeserta || 'Aktif (no. kosong)') : 'Tidak Aktif',
     e.ketenagakerjaan.program.join('/') || '-'
   ]);
@@ -1443,10 +1505,27 @@ function downloadPDF(){
     margin:{ left:40, right:40 }
   });
 
+  /* ---- Ringkasan total estimasi biaya ---- */
+  const totalIuranKesPdf = rows.reduce((s,e)=> s + (e.kesehatan.aktif ? (Number(e.kesehatan.iuran)||0) : 0), 0);
+  const totalIuranTkPdf = rows.reduce((s,e)=> s + (e.ketenagakerjaan.aktif ? (Number(e.ketenagakerjaan.iuran)||0) : 0), 0);
+  const pageHeightForSummary = doc.internal.pageSize.getHeight();
+  let afterTableY = (doc.lastAutoTable ? doc.lastAutoTable.finalY : 84) + 18;
+  if(afterTableY > pageHeightForSummary - 40){
+    doc.addPage();
+    afterTableY = 50;
+  }
+  doc.setFont('helvetica','bold');
+  doc.setFontSize(9);
+  doc.setTextColor(30,36,48);
+  doc.text(
+    `Estimasi Total Iuran/Bulan  —  BPJS Kesehatan: ${formatRupiah(totalIuranKesPdf)}   |   BPJS Ketenagakerjaan: ${formatRupiah(totalIuranTkPdf)}   |   Total: ${formatRupiah(totalIuranKesPdf + totalIuranTkPdf)}`,
+    centerX, afterTableY, { align:'center' }
+  );
+
   /* ---- Blok tempat/tanggal & tanda tangan (halaman terakhir) ---- */
   const pageHeight = doc.internal.pageSize.getHeight();
   const sigBlockHeight = 130;
-  let sigY = (doc.lastAutoTable ? doc.lastAutoTable.finalY : 84) + 40;
+  let sigY = afterTableY + 40;
   if(sigY + sigBlockHeight > pageHeight - 30){
     doc.addPage();
     sigY = 60;
@@ -1487,10 +1566,10 @@ function downloadPDF(){
 }
 
 /* ---- Template & Import Excel ---- */
-const TEMPLATE_HEADERS = ['Nama','NIK','NIPY','Jabatan','Bidang','Departemen','Status Insan Madani','Tanggal Masuk','Kesehatan Aktif','No Kartu Kesehatan','Faskes','Ketenagakerjaan Aktif','No KPJ','Program TK'];
+const TEMPLATE_HEADERS = ['Nama','NIK','NIPY','Jabatan','Bidang','Departemen','Status Insan Madani','Tanggal Masuk','Kesehatan Aktif','No Kartu Kesehatan','Faskes','Jenis Kepesertaan Kesehatan','Iuran Kesehatan (Rp)','Ketenagakerjaan Aktif','No KPJ','Iuran Ketenagakerjaan (Rp)','Program TK'];
 
 function downloadTemplate(){
-  const contoh = ['Ahmad Fauzi','3204011122330099','1006202405','Staf Gudang','Operasional','Logistik','Aktif','2024-01-15','Ya','0001122334455','Puskesmas Padalarang','Ya','55667788990','JKK/JKM/JHT/JP'];
+  const contoh = ['Ahmad Fauzi','3204011122330099','1006202405','Staf Gudang','Operasional','Logistik','Aktif','2024-01-15','Ya','0001122334455','Puskesmas Padalarang','Perusahaan','150000','Ya','55667788990','245000','JKK/JKM/JHT/JP'];
   const wsData = XLSX.utils.aoa_to_sheet([TEMPLATE_HEADERS, contoh]);
   wsData['!cols'] = TEMPLATE_HEADERS.map(()=>({wch:20}));
 
@@ -1507,8 +1586,11 @@ function downloadTemplate(){
     ['Kesehatan Aktif', 'Isi persis: Ya atau Tidak.'],
     ['No Kartu Kesehatan', 'Nomor kartu peserta BPJS Kesehatan (kosongkan jika belum ada).'],
     ['Faskes', 'Nama Fasilitas Kesehatan Tingkat 1.'],
+    ['Jenis Kepesertaan Kesehatan', 'Isi salah satu: Perusahaan, Mandiri, atau Pemerintah (kosongkan jika belum diisi).'],
+    ['Iuran Kesehatan (Rp)', 'Nominal iuran BPJS Kesehatan per bulan, angka saja tanpa titik/koma, cth. 150000.'],
     ['Ketenagakerjaan Aktif', 'Isi persis: Ya atau Tidak.'],
     ['No KPJ', 'Nomor Kartu Peserta Jamsostek (kosongkan jika belum ada).'],
+    ['Iuran Ketenagakerjaan (Rp)', 'Nominal iuran BPJS Ketenagakerjaan per bulan, angka saja tanpa titik/koma, cth. 245000.'],
     ['Program TK', 'Kode program dipisah tanda "/", cth. JKK/JKM/JHT/JP/JKP.']
   ];
   const wsHelp = XLSX.utils.aoa_to_sheet(petunjuk);
@@ -1552,12 +1634,16 @@ function parseImportRow(row){
     kesehatan:{
       aktif: normalizeBool(row['Kesehatan Aktif']),
       noPeserta: String(row['No Kartu Kesehatan']||'').trim(),
-      faskes: String(row['Faskes']||'').trim()
+      faskes: String(row['Faskes']||'').trim(),
+      jenisKepesertaan: ['Perusahaan','Mandiri','Pemerintah'].includes(String(row['Jenis Kepesertaan Kesehatan']||'').trim())
+        ? String(row['Jenis Kepesertaan Kesehatan']).trim() : '',
+      iuran: Number(String(row['Iuran Kesehatan (Rp)']||'0').replace(/[^0-9]/g,'')) || 0
     },
     ketenagakerjaan:{
       aktif: normalizeBool(row['Ketenagakerjaan Aktif']),
       noPeserta: String(row['No KPJ']||'').trim(),
-      program
+      program,
+      iuran: Number(String(row['Iuran Ketenagakerjaan (Rp)']||'0').replace(/[^0-9]/g,'')) || 0
     }
   };
 }
@@ -1603,12 +1689,12 @@ function importExcel(file){
 
 /* ---- CSV export ---- */
 function exportCSV(){
-  const header = ['Nama','NIK','NIPY','Jabatan','Bidang','Departemen','Status Insan Madani','Tanggal Masuk','Masa Kerja','Kesehatan Aktif','No Kartu Kesehatan','Faskes','Ketenagakerjaan Aktif','No KPJ','Program TK'];
+  const header = ['Nama','NIK','NIPY','Jabatan','Bidang','Departemen','Status Insan Madani','Tanggal Masuk','Masa Kerja','Kesehatan Aktif','No Kartu Kesehatan','Faskes','Jenis Kepesertaan Kesehatan','Iuran Kesehatan (Rp)','Ketenagakerjaan Aktif','No KPJ','Iuran Ketenagakerjaan (Rp)','Program TK'];
   const rows = employees.map(e => [
     e.nama, e.nik, e.nipy, e.jabatan, e.bidang, e.departemen, e.statusKaryawan, e.tanggalMasuk,
     formatMasaKerja(calcMasaKerjaBulan(e.tanggalMasuk)),
-    e.kesehatan.aktif ? 'Ya':'Tidak', e.kesehatan.noPeserta, e.kesehatan.faskes,
-    e.ketenagakerjaan.aktif ? 'Ya':'Tidak', e.ketenagakerjaan.noPeserta, e.ketenagakerjaan.program.join('/')
+    e.kesehatan.aktif ? 'Ya':'Tidak', e.kesehatan.noPeserta, e.kesehatan.faskes, e.kesehatan.jenisKepesertaan || '', e.kesehatan.iuran || 0,
+    e.ketenagakerjaan.aktif ? 'Ya':'Tidak', e.ketenagakerjaan.noPeserta, e.ketenagakerjaan.iuran || 0, e.ketenagakerjaan.program.join('/')
   ]);
   const csv = [header, ...rows].map(r => r.map(v => `"${String(v||'').replace(/"/g,'""')}"`).join(',')).join('\n');
   const blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
@@ -1637,6 +1723,7 @@ function resetPageAndRender(){ currentPage = 1; renderTable(); }
 $('#searchInput').addEventListener('input', resetPageAndRender);
 $('#filterSelect').addEventListener('change', resetPageAndRender);
 $('#deptFilterSelect').addEventListener('change', resetPageAndRender);
+$('#kesJenisFilterSelect').addEventListener('change', resetPageAndRender);
 $('#pageSizeSelect').addEventListener('change', resetPageAndRender);
 $('#bidangViewSelect').addEventListener('change', renderCharts);
 $('#deptViewSelect').addEventListener('change', renderCharts);
