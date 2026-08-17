@@ -438,6 +438,20 @@
           <div class="canvas-wrap" style="height:150px;"><canvas id="chartMasaKerja"></canvas></div>
         </div>
       </div>
+      <div class="charts-row charts-row-3">
+        <div class="chart-card">
+          <h3>Jenis Kepesertaan BPJS Kesehatan</h3>
+          <div class="canvas-wrap"><canvas id="chartJenisKes"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <h3>Status Insan Madani</h3>
+          <div class="canvas-wrap"><canvas id="chartStatusIM"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <h3>Perbandingan Total Iuran BPJS</h3>
+          <div class="canvas-wrap"><canvas id="chartIuranBanding"></canvas></div>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -1058,7 +1072,7 @@ function goToPage(p){
 /* ---- Charts ---- */
 let chartInstances = {};
 const chartColors = {
-  ink:'#1E2430', kesehatan:'#0C8368', ketenagakerjaan:'#2E4A93', amber:'#B8752C', gray:'#C9C2AE'
+  ink:'#1E2430', kesehatan:'#0C8368', ketenagakerjaan:'#2E4A93', amber:'#B8752C', gray:'#C9C2AE', red:'#A83E3E'
 };
 
 const STOPWORDS = new Set(['dan','di','ke','dari','untuk','pada','yang','dengan','atau','oleh','se','antar']);
@@ -1247,6 +1261,68 @@ function renderCharts(){
       responsive:true, maintainAspectRatio:false,
       plugins:{ legend:{display:false} },
       scales:{ y:{ beginAtZero:true, ticks:{ precision:0 }, grid:{ color:'#EFEBDF' } }, x:{ grid:{ display:false } } }
+    }
+  });
+
+  // 6. Jenis Kepesertaan BPJS Kesehatan (doughnut)
+  const jenisOrder = ['Perusahaan','Mandiri','Pemerintah','Belum diisi'];
+  const jenisColors = { 'Perusahaan':chartColors.ketenagakerjaan, 'Mandiri':chartColors.amber, 'Pemerintah':chartColors.kesehatan, 'Belum diisi':chartColors.gray };
+  const jenisCounts = { 'Perusahaan':0, 'Mandiri':0, 'Pemerintah':0, 'Belum diisi':0 };
+  employees.filter(e=>e.kesehatan.aktif).forEach(e=>{
+    const key = ['Perusahaan','Mandiri','Pemerintah'].includes(e.kesehatan.jenisKepesertaan) ? e.kesehatan.jenisKepesertaan : 'Belum diisi';
+    jenisCounts[key]++;
+  });
+  const jenisActive = jenisOrder.filter(j => jenisCounts[j] > 0);
+  buildChart('chartJenisKes', {
+    type:'doughnut',
+    data:{
+      labels: jenisActive,
+      datasets:[{ data: jenisActive.map(j=>jenisCounts[j]), backgroundColor: jenisActive.map(j=>jenisColors[j]), borderWidth:0 }]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false, cutout:'62%',
+      plugins:{ legend:{ position:'bottom', labels:{ boxWidth:8, boxHeight:8, padding:10 } } }
+    }
+  });
+
+  // 7. Status Insan Madani (doughnut)
+  const statusAktif = employees.filter(e=>e.statusKaryawan === 'Aktif').length;
+  const statusNonaktif = employees.filter(e=>e.statusKaryawan !== 'Aktif').length;
+  buildChart('chartStatusIM', {
+    type:'doughnut',
+    data:{
+      labels:['Aktif','Nonaktif'],
+      datasets:[{ data:[statusAktif, statusNonaktif], backgroundColor:[chartColors.kesehatan, chartColors.red], borderWidth:0 }]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false, cutout:'62%',
+      plugins:{ legend:{ position:'bottom', labels:{ boxWidth:8, boxHeight:8, padding:10 } } }
+    }
+  });
+
+  // 8. Perbandingan total iuran BPJS Kesehatan vs Ketenagakerjaan (bar)
+  const totalIuranKesChart = employees.reduce((s,e)=> s + (e.kesehatan.aktif ? (Number(e.kesehatan.iuran)||0) : 0), 0);
+  const totalIuranTkChart = employees.reduce((s,e)=> s + (e.ketenagakerjaan.aktif ? (Number(e.ketenagakerjaan.iuran)||0) : 0), 0);
+  buildChart('chartIuranBanding', {
+    type:'bar',
+    data:{
+      labels:['BPJS Kesehatan','BPJS Ketenagakerjaan'],
+      datasets:[{ data:[totalIuranKesChart, totalIuranTkChart], backgroundColor:[chartColors.kesehatan, chartColors.ketenagakerjaan], borderRadius:5, maxBarThickness:60 }]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{
+        legend:{display:false},
+        tooltip:{ callbacks:{ label:(item)=> formatRupiah(item.raw) } }
+      },
+      scales:{
+        y:{ beginAtZero:true, grid:{ color:'#EFEBDF' }, ticks:{ callback:(v)=>{
+          if(v >= 1000000) return 'Rp ' + (v/1000000).toLocaleString('id-ID') + 'jt';
+          if(v >= 1000) return 'Rp ' + (v/1000).toLocaleString('id-ID') + 'rb';
+          return 'Rp ' + v;
+        } } },
+        x:{ grid:{ display:false } }
+      }
     }
   });
 }
