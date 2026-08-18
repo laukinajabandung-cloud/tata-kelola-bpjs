@@ -1373,6 +1373,13 @@ function saveForm(){
   const nama = $('#f_nama').value.trim();
   if(!nama){ alert('Nama Insan Madani wajib diisi.'); return; }
 
+  const kesIuranInput = Number($('#f_kesIuran').value) || 0;
+  const tkIuranInput = Number($('#f_tkIuran').value) || 0;
+  if(kesIuranInput > IURAN_MAX_WAJAR || tkIuranInput > IURAN_MAX_WAJAR){
+    alert(`Nilai iuran terlalu besar (di atas Rp ${IURAN_MAX_WAJAR.toLocaleString('id-ID')}/bulan). Mohon periksa kembali, kemungkinan salah ketik atau tertukar dengan angka lain (mis. NIK).`);
+    return;
+  }
+
   const data = {
     nama,
     nik: $('#f_nik').value.trim(),
@@ -1387,13 +1394,13 @@ function saveForm(){
       noPeserta: $('#f_kesNo').value.trim(),
       faskes: $('#f_kesFaskes').value.trim(),
       jenisKepesertaan: $('#f_kesJenis').value,
-      iuran: Number($('#f_kesIuran').value) || 0
+      iuran: kesIuranInput
     },
     ketenagakerjaan: {
       aktif: $('#f_tkAktif').checked,
       noPeserta: $('#f_tkNo').value.trim(),
       program: Array.from(document.querySelectorAll('.f_prog:checked')).map(cb=>cb.value),
-      iuran: Number($('#f_tkIuran').value) || 0
+      iuran: tkIuranInput
     }
   };
 
@@ -1693,7 +1700,34 @@ function normalizeDate(val){
   return s;
 }
 
-function parseImportRow(row){
+const IURAN_MAX_WAJAR = 10000000; // Rp 10 juta/bulan — di atas ini dianggap salah input, bukan iuran BPJS wajar
+
+function parseCurrencyValue(val){
+  if(val === '' || val === null || val === undefined) return 0;
+  if(typeof val === 'number') return Math.round(val);
+  let s = String(val).trim();
+  if(!s) return 0;
+  s = s.replace(/rp\.?\s?/gi, '').trim();
+  // Format Indonesia: titik = pemisah ribuan, koma = desimal (cth. "150.000,00")
+  if(/,\d{1,2}$/.test(s)){
+    s = s.replace(/\./g, '').replace(',', '.');
+  } else {
+    s = s.replace(/[.,]/g, ''); // anggap semua sebagai pemisah ribuan
+  }
+  const num = parseFloat(s.replace(/[^0-9.]/g,''));
+  return isNaN(num) ? 0 : Math.round(num);
+}
+
+function safeIuran(val, warnFlag){
+  const num = parseCurrencyValue(val);
+  if(num > IURAN_MAX_WAJAR){
+    if(warnFlag) warnFlag.count++;
+    return 0;
+  }
+  return num;
+}
+
+function parseImportRow(row, warnFlag){
   const nama = String(row['Nama']||'').trim();
   if(!nama) return null;
   const progRaw = String(row['Program TK']||'').trim();
@@ -1714,13 +1748,13 @@ function parseImportRow(row){
       faskes: String(row['Faskes']||'').trim(),
       jenisKepesertaan: ['Perusahaan','Mandiri','Pemerintah'].includes(String(row['Jenis Kepesertaan Kesehatan']||'').trim())
         ? String(row['Jenis Kepesertaan Kesehatan']).trim() : '',
-      iuran: Number(String(row['Iuran Kesehatan (Rp)']||'0').replace(/[^0-9]/g,'')) || 0
+      iuran: safeIuran(row['Iuran Kesehatan (Rp)'], warnFlag)
     },
     ketenagakerjaan:{
       aktif: normalizeBool(row['Ketenagakerjaan Aktif']),
       noPeserta: String(row['No KPJ']||'').trim(),
       program,
-      iuran: Number(String(row['Iuran Ketenagakerjaan (Rp)']||'0').replace(/[^0-9]/g,'')) || 0
+      iuran: safeIuran(row['Iuran Ketenagakerjaan (Rp)'], warnFlag)
     }
   };
 }
@@ -1761,9 +1795,10 @@ function importExcel(file){
       const newEmployees = [];
       const updatedEmployees = [];
       let skipped = 0;
+      const iuranWarn = { count: 0 };
 
       rows.forEach(row=>{
-        const parsed = parseImportRow(row);
+        const parsed = parseImportRow(row, iuranWarn);
         if(!parsed){ skipped++; return; }
 
         const existing = findExistingEmployee(parsed);
@@ -1791,7 +1826,10 @@ function importExcel(file){
         setSyncBadge('browser');
       }
 
-      alert(`Impor selesai.\nDitambahkan baru: ${newEmployees.length} Insan Madani.\nDiperbarui (NIK/NIPY sudah ada): ${updatedEmployees.length} Insan Madani.\nDilewati (nama kosong): ${skipped} baris.`);
+      const warnLine = iuranWarn.count > 0
+        ? `\n\n⚠ ${iuranWarn.count} nilai iuran terdeteksi tidak wajar (di atas Rp 10 juta/bulan, kemungkinan kolom tertukar) dan diabaikan (diisi 0). Mohon periksa & isi ulang manual untuk baris tersebut.`
+        : '';
+      alert(`Impor selesai.\nDitambahkan baru: ${newEmployees.length} Insan Madani.\nDiperbarui (NIK/NIPY sudah ada): ${updatedEmployees.length} Insan Madani.\nDilewati (nama kosong): ${skipped} baris.${warnLine}`);
     }catch(err){
       alert('Gagal membaca file. Pastikan menggunakan format template yang disediakan.');
       console.error(err);
