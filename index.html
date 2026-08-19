@@ -10,6 +10,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.25/jspdf.plugin.autotable.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <style>
   :root{
     --paper:#F5F2EA;
@@ -58,6 +59,11 @@
   .sync-badge.local .dot{background:var(--amber);}
   .sync-badge.browser{background:var(--ketenagakerjaan-bg);color:var(--ketenagakerjaan);}
   .sync-badge.browser .dot{background:var(--ketenagakerjaan);}
+  .admin-only{display:none !important;}
+  body.is-admin button.admin-only{display:inline-flex !important;}
+  body.is-admin .dropdown-item.admin-only{display:block !important;}
+  body.is-admin .dropdown-divider.admin-only{display:block !important;}
+  body.is-admin .icon-btn.admin-only{display:inline-flex !important;}
   header.app .actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;position:relative;}
 
   #btnRefresh{
@@ -345,7 +351,12 @@
     <span class="eyebrow">Nurul Fikri Boarding School Lembang</span>
     <h1>Buku Induk Kepesertaan BPJS Insan Madani</h1>
     <p>Kelola status kepesertaan BPJS Kesehatan dan BPJS Ketenagakerjaan seluruh Insan Madani dalam satu tempat.</p>
-    <div id="syncBadge" class="sync-badge"></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+      <div id="syncBadge" class="sync-badge"></div>
+      <div id="authBadge" class="sync-badge local">
+        <span class="dot"></span>Mode Lihat Saja (belum login)
+      </div>
+    </div>
   </div>
   <div class="actions">
     <button class="btn btn-ghost" id="btnRefresh" title="Segarkan Data">
@@ -361,15 +372,17 @@
         <button class="dropdown-item" id="btnPrint">Cetak Laporan</button>
         <button class="dropdown-item" id="btnPdf">Unduh PDF</button>
         <button class="dropdown-item" id="btnExport">Unduh CSV</button>
-        <button class="dropdown-item" id="btnSignSettings">Nama Penandatangan</button>
-        <div class="dropdown-divider"></div>
-        <div class="dropdown-label">Data Massal</div>
-        <button class="dropdown-item" id="btnTemplate">Template Excel</button>
-        <button class="dropdown-item" id="btnImport">Impor Excel</button>
+        <button class="dropdown-item admin-only" id="btnSignSettings">Nama Penandatangan</button>
+        <div class="dropdown-divider admin-only"></div>
+        <div class="dropdown-label admin-only">Data Massal</div>
+        <button class="dropdown-item admin-only" id="btnTemplate">Template Excel</button>
+        <button class="dropdown-item admin-only" id="btnImport">Impor Excel</button>
       </div>
     </div>
     <input type="file" id="importFile" accept=".xlsx,.xls,.csv" style="display:none;">
-    <button class="btn btn-primary" id="btnAdd">+ Tambah Insan Madani</button>
+    <button class="btn btn-ghost" id="btnLogin">Login Pengelola</button>
+    <button class="btn btn-ghost admin-only" id="btnLogout" style="display:none;">Logout</button>
+    <button class="btn btn-primary admin-only" id="btnAdd">+ Tambah Insan Madani</button>
   </div>
 </header>
 
@@ -588,6 +601,32 @@
   </div>
 </div>
 
+<!-- Modal: Login Pengelola -->
+<div class="overlay" id="loginOverlay">
+  <div class="modal">
+    <div class="modal-head">
+      <h2>Login Pengelola</h2>
+      <button id="closeLogin" aria-label="Tutup">&times;</button>
+    </div>
+    <div class="modal-body">
+      <p style="font-size:12.5px;color:var(--ink-soft);margin-top:0;">Khusus untuk Pengelola BPJS/HRD yang berwenang mengubah data. Pengunjung lain tetap bisa melihat seluruh Dashboard dan Daftar Insan Madani tanpa perlu login.</p>
+      <div class="form-field full" style="margin-bottom:14px;">
+        <label>Email</label>
+        <input type="email" id="f_loginEmail" placeholder="email@nurulfikri.sch.id">
+      </div>
+      <div class="form-field full">
+        <label>Password</label>
+        <input type="password" id="f_loginPassword" placeholder="Password">
+      </div>
+      <p id="loginError" style="color:var(--red);font-size:12.5px;display:none;margin-bottom:0;"></p>
+      <div class="modal-foot">
+        <button class="btn btn-ghost" id="cancelLogin">Batal</button>
+        <button class="btn btn-primary" id="submitLogin">Masuk</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- Modal: Nama Penandatangan Laporan -->
 <div class="overlay" id="signOverlay">
   <div class="modal">
@@ -714,16 +753,24 @@ const emptyState = $('#emptyState');
 const statsEl = $('#stats');
 
 /* ---- Supabase (database sungguhan) + cadangan browser (localStorage) ---- */
-const SUPABASE_URL = 'https://lqczctceamyvzdgtnfdi.supabase.co/rest/v1';
+const SUPABASE_PROJECT_URL = 'https://lqczctceamyvzdgtnfdi.supabase.co';
+const SUPABASE_URL = SUPABASE_PROJECT_URL + '/rest/v1';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxxY3pjdGNlYW15dnpkZ3RuZmRpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzc3MzYyMDgsImV4cCI6MjA5MzMxMjIwOH0.G7WVQV6OjAHLP1ecGCjKfcOml-XECQXrAOPDOWR-Muc';
 const SUPABASE_TABLE = 'insan_madani';
 const LOCAL_KEY = 'bpjs-insan-madani-employees';
 
-const sbHeaders = {
-  'apikey': SUPABASE_ANON_KEY,
-  'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
-  'Content-Type': 'application/json'
-};
+const sbAuth = window.supabase ? window.supabase.createClient(SUPABASE_PROJECT_URL, SUPABASE_ANON_KEY) : null;
+let currentSession = null;
+let isAdmin = false;
+
+function getAuthHeaders(){
+  const token = (currentSession && currentSession.access_token) ? currentSession.access_token : SUPABASE_ANON_KEY;
+  return {
+    'apikey': SUPABASE_ANON_KEY,
+    'Authorization': `Bearer ${token}`,
+    'Content-Type': 'application/json'
+  };
+}
 
 function toSupabaseRow(emp){
   return {
@@ -776,7 +823,7 @@ function fromSupabaseRow(row){
 }
 
 async function sbFetchAll(){
-  const res = await fetch(`${SUPABASE_URL}/${SUPABASE_TABLE}?select=*&order=nama.asc`, { headers: sbHeaders });
+  const res = await fetch(`${SUPABASE_URL}/${SUPABASE_TABLE}?select=*&order=nama.asc`, { headers: getAuthHeaders() });
   if(!res.ok) throw new Error('Gagal memuat data dari Supabase (' + res.status + ')');
   const data = await res.json();
   return data.map(fromSupabaseRow);
@@ -784,7 +831,7 @@ async function sbFetchAll(){
 
 async function sbInsert(emp){
   const res = await fetch(`${SUPABASE_URL}/${SUPABASE_TABLE}`, {
-    method:'POST', headers:{...sbHeaders, 'Prefer':'return=minimal'},
+    method:'POST', headers:{...getAuthHeaders(), 'Prefer':'return=minimal'},
     body: JSON.stringify(toSupabaseRow(emp))
   });
   if(!res.ok) throw new Error('Gagal menambah data (' + res.status + ')');
@@ -792,7 +839,7 @@ async function sbInsert(emp){
 
 async function sbBulkInsert(list){
   const res = await fetch(`${SUPABASE_URL}/${SUPABASE_TABLE}`, {
-    method:'POST', headers:{...sbHeaders, 'Prefer':'return=minimal'},
+    method:'POST', headers:{...getAuthHeaders(), 'Prefer':'return=minimal'},
     body: JSON.stringify(list.map(toSupabaseRow))
   });
   if(!res.ok) throw new Error('Gagal impor data (' + res.status + ')');
@@ -800,7 +847,7 @@ async function sbBulkInsert(list){
 
 async function sbUpdate(emp){
   const res = await fetch(`${SUPABASE_URL}/${SUPABASE_TABLE}?id=eq.${encodeURIComponent(emp.id)}`, {
-    method:'PATCH', headers: sbHeaders,
+    method:'PATCH', headers: getAuthHeaders(),
     body: JSON.stringify(toSupabaseRow(emp))
   });
   if(!res.ok) throw new Error('Gagal mengubah data (' + res.status + ')');
@@ -808,7 +855,7 @@ async function sbUpdate(emp){
 
 async function sbDelete(id){
   const res = await fetch(`${SUPABASE_URL}/${SUPABASE_TABLE}?id=eq.${encodeURIComponent(id)}`, {
-    method:'DELETE', headers: sbHeaders
+    method:'DELETE', headers: getAuthHeaders()
   });
   if(!res.ok) throw new Error('Gagal menghapus data (' + res.status + ')');
 }
@@ -1001,10 +1048,10 @@ function renderTable(){
             <button class="icon-btn" title="Lihat kartu" onclick="viewCard('${emp.id}')">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
             </button>
-            <button class="icon-btn" title="Edit" onclick="openEdit('${emp.id}')">
+            <button class="icon-btn admin-only" title="Edit" onclick="openEdit('${emp.id}')">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
             </button>
-            <button class="icon-btn danger" title="Hapus" onclick="deleteEmp('${emp.id}')">
+            <button class="icon-btn danger admin-only" title="Hapus" onclick="deleteEmp('${emp.id}')">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/></svg>
             </button>
           </div>
@@ -1329,6 +1376,7 @@ function renderCharts(){
 
 /* ---- Form modal (tambah/edit) ---- */
 function openAdd(){
+  if(!isAdmin){ alert('Silakan login sebagai Pengelola terlebih dahulu untuk menambah data.'); return; }
   editingId = null;
   $('#formTitle').textContent = 'Tambah Insan Madani';
   clearForm();
@@ -1336,6 +1384,7 @@ function openAdd(){
 }
 
 function openEdit(id){
+  if(!isAdmin){ alert('Silakan login sebagai Pengelola terlebih dahulu untuk mengubah data.'); return; }
   editingId = id;
   const emp = employees.find(e=>e.id===id);
   $('#formTitle').textContent = 'Ubah Data Insan Madani';
@@ -1427,6 +1476,7 @@ function saveForm(){
 }
 
 async function deleteEmp(id){
+  if(!isAdmin){ alert('Silakan login sebagai Pengelola terlebih dahulu untuk menghapus data.'); return; }
   const emp = employees.find(e=>e.id===id);
   if(confirm(`Hapus data ${emp.nama} dari buku induk?`)){
     employees = employees.filter(e=>e.id!==id);
@@ -1471,6 +1521,74 @@ function openSignSettings(){
 }
 
 function closeSignSettings(){ $('#signOverlay').classList.remove('show'); }
+
+/* ---- Login Pengelola (Supabase Auth) ---- */
+function applyAccessControl(){
+  document.body.classList.toggle('is-admin', isAdmin);
+  $('#btnLogin').style.display = isAdmin ? 'none' : '';
+  $('#btnLogout').style.display = isAdmin ? '' : 'none';
+  const badge = $('#authBadge');
+  if(isAdmin){
+    badge.className = 'sync-badge ok';
+    badge.innerHTML = `<span class="dot"></span>Login sebagai Pengelola${currentSession?.user?.email ? ' · '+currentSession.user.email : ''}`;
+  } else {
+    badge.className = 'sync-badge local';
+    badge.innerHTML = '<span class="dot"></span>Mode Lihat Saja (belum login)';
+  }
+  renderTable();
+}
+
+function openLoginModal(){
+  $('#f_loginEmail').value = '';
+  $('#f_loginPassword').value = '';
+  $('#loginError').style.display = 'none';
+  $('#loginOverlay').classList.add('show');
+}
+function closeLoginModal(){ $('#loginOverlay').classList.remove('show'); }
+
+async function handleLogin(){
+  if(!sbAuth){ alert('Pustaka login gagal dimuat. Periksa koneksi internet lalu muat ulang halaman.'); return; }
+  const email = $('#f_loginEmail').value.trim();
+  const password = $('#f_loginPassword').value;
+  if(!email || !password){
+    $('#loginError').textContent = 'Email dan password wajib diisi.';
+    $('#loginError').style.display = 'block';
+    return;
+  }
+  const btn = $('#submitLogin');
+  btn.disabled = true; btn.textContent = 'Memproses...';
+  const { data, error } = await sbAuth.auth.signInWithPassword({ email, password });
+  btn.disabled = false; btn.textContent = 'Masuk';
+  if(error){
+    $('#loginError').textContent = 'Login gagal: email atau password salah.';
+    $('#loginError').style.display = 'block';
+    return;
+  }
+  currentSession = data.session;
+  isAdmin = true;
+  closeLoginModal();
+  applyAccessControl();
+}
+
+async function handleLogout(){
+  if(sbAuth) await sbAuth.auth.signOut();
+  currentSession = null;
+  isAdmin = false;
+  applyAccessControl();
+}
+
+async function initAuth(){
+  if(!sbAuth) return;
+  const { data } = await sbAuth.auth.getSession();
+  currentSession = data.session;
+  isAdmin = !!currentSession;
+  applyAccessControl();
+  sbAuth.auth.onAuthStateChange((_event, session)=>{
+    currentSession = session;
+    isAdmin = !!session;
+    applyAccessControl();
+  });
+}
 
 function saveSignSettings(){
   saveSignatoriesToStorage({
@@ -1913,10 +2031,16 @@ $('#moreActionsMenu').querySelectorAll('.dropdown-item').forEach(item=>{
 $('#btnPrint').addEventListener('click', printReport);
 $('#btnPdf').addEventListener('click', downloadPDF);
 $('#btnSignSettings').addEventListener('click', openSignSettings);
+$('#btnLogin').addEventListener('click', openLoginModal);
+$('#btnLogout').addEventListener('click', handleLogout);
+$('#closeLogin').addEventListener('click', closeLoginModal);
+$('#cancelLogin').addEventListener('click', closeLoginModal);
+$('#submitLogin').addEventListener('click', handleLogin);
+$('#f_loginPassword').addEventListener('keydown', (e)=>{ if(e.key === 'Enter') handleLogin(); });
 $('#closeSign').addEventListener('click', closeSignSettings);
 $('#cancelSign').addEventListener('click', closeSignSettings);
 $('#saveSign').addEventListener('click', saveSignSettings);
-[$('#formOverlay'), $('#detailOverlay'), $('#signOverlay')].forEach(ov=>{
+[$('#formOverlay'), $('#detailOverlay'), $('#signOverlay'), $('#loginOverlay')].forEach(ov=>{
   ov.addEventListener('click', e=>{ if(e.target === ov) ov.classList.remove('show'); });
 });
 
@@ -1948,6 +2072,7 @@ $('#navDashboard').addEventListener('click', ()=> switchTab('dashboard'));
 $('#navDaftar').addEventListener('click', ()=> switchTab('daftar'));
 
 initApp();
+initAuth();
 </script>
 </body>
 </html>
